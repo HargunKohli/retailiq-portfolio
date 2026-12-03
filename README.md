@@ -1,16 +1,17 @@
 # RetailIQ · Retail Decision Support with Validated KPIs and a Constrained AI Copilot
 
 **RetailIQ helps retail leaders answer three questions: *How are we performing? What is driving it?
-Where should we look next?*** It turns five years of Walmart sales history (the M5 dataset, 59 million
-daily item-store records) into clearly defined KPIs, a reconciled SQLite data model, a one-page
-executive dashboard and an AI copilot that can answer **only through approved, read-only SQL**, so
-every number comes from the database, never from the language model.
+Where should we look next?*** Built with **Python and SQL**, it turns five years of Walmart sales
+history (the M5 dataset, 59 million daily item-store records) into a SQL dimensional model, business
+reporting views, SQL-defined KPIs reconciled to the cent, a one-page executive dashboard and an AI
+copilot that can answer **only through approved, read-only SQL**, so every number comes from the
+database, never from the language model.
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-reporting%20layer-003B57?logo=sqlite&logoColor=white)
+![SQL](https://img.shields.io/badge/SQL-schema%20%C2%B7%20views%20%C2%B7%20window%20functions%20%C2%B7%20reconciliation-4479A1)
+![SQLite](https://img.shields.io/badge/SQLite-dimensional%20model-003B57?logo=sqlite&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.67-FF4B4B?logo=streamlit&logoColor=white)
 ![Plotly](https://img.shields.io/badge/Plotly-7.1-3F4F75?logo=plotly&logoColor=white)
-![Claude](https://img.shields.io/badge/Claude-Haiku%20(optional)-D97757)
 
 ![RetailIQ executive overview](docs/screenshots/dashboard-overview.png)
 
@@ -19,8 +20,8 @@ every number comes from the database, never from the language model.
 - **Decision support, not just charts.** Four executive KPIs with explicit rules: growth is shown only
   when both years are complete, and partial years are labelled instead of silently compared.
 - **A data model built for trust.** The official files are validated, streamed into a dimensional
-  SQLite model with exact integer-cent money, and reconciled to the cent against control totals before
-  the dashboard can use them.
+  model defined in SQL (SQLite) with exact integer-cent money, exposed through business reporting
+  views, and reconciled to the cent with SQL checks before the dashboard can use them.
 - **Insight, not only reporting.** The analysis separates volume growth from value-per-unit growth,
   category mix from within-category change, and store-level divergence from state averages.
 - **AI with guardrails.** A language model only chooses which of 8 approved analyses to run; Python
@@ -144,15 +145,30 @@ one-click questions and the deterministic summaries work without any API key.
 
 ## Technical deep dive
 
+### SQL and data modeling
+
+The SQL lives in two standalone files, [`src/db_schema.sql`](src/db_schema.sql) (257 lines) and
+[`src/db_reporting.sql`](src/db_reporting.sql) (222 lines), plus SQL embedded in the Python
+reconciliation checks and app.
+
+| SQL skill | What it shows | Code |
+|---|---|---|
+| **Schema design** | Dimensional model with two fact grains: a sparse weekly item-store fact (6,719,161 rows) for price and product analysis and a dense daily store × department fact (135,870 rows) for executive reporting. `STRICT` types, composite primary and foreign keys, `CHECK` business rules (e.g. store IDs must match their state), value = units × price enforced with an integer-overflow guard, and `WITHOUT ROWID` clustering | [Dimensions](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L42-L108) · [fact tables](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L137-L171) · [value constraint](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L143-L150) |
+| **Business reporting views** | 9 views that join facts to dimensions and expose business-friendly names: calendar-year coverage computed with date arithmetic, units-weighted average prices with `NULLIF` guards, a like-for-like week-over-week price-change view and a KPI glossary | [Daily sales](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L36-L63) · [year coverage](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L25-L32) · [weighted prices](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L138-L152) · [price changes](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L162-L184) · [KPI glossary](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L188-L222) |
+| **Window functions and set-based reconciliation** | An independent SQL re-derivation of a summary the build computes in Python: CTEs, `ROW_NUMBER()` and `LAG()` over a named `WINDOW` partitioned by item-store, and conditional aggregation with `SUM(CASE …)`. The result is compared with the stored table using `EXCEPT` in both directions, and both must return zero rows. `GROUP BY … HAVING` catches duplicate grains | [Window-function query](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L420-L445) · [`EXCEPT` comparison](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L448-L453) · [duplicate grains](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L270) |
+| **KPI calculations** | Yearly totals with `COUNT(DISTINCT sales_date)` for observed days (the partial-year rule); one reusable optional filter, `(:state = 'All' OR state_id = :state)`; a weekly trend joined to complete weeks only; every sum in integer cents | [State filter](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L21-L22) · [year totals](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L55-L63) · [weekly trend](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L100-L117) |
+| **Approved analysis queries** | The 8 parameter-bound `SELECT` templates behind the copilot: rankings with shares, year-over-year comparisons, a best-week query restricted to complete weeks, and yearly totals joined to coverage | [Query templates](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L65-L135) |
+
+### Python engineering and safeguards
+
 | Capability | What it shows | Code |
 |---|---|---|
-| **Dimensional model** | Two fact grains: a sparse weekly item-store fact (6,719,161 rows) for price and product analysis and a dense daily store × department fact (135,870 rows) for executive reporting, plus dimensions with `STRICT` types, foreign keys and `CHECK` business rules | [Fact tables](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L137-L171) · [dimensions](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L42-L108) |
-| **Exact financial calculations** | Prices parsed as decimals into integer cents; the database itself enforces value = units × price with an overflow guard; Python sums switch to unbounded integers whenever 64-bit arithmetic could overflow | [SQL constraint](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L143-L150) · [price parsing](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1857-L1862) · [exact sums](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L2402-L2419) |
+| **Exact financial calculations** | Prices parsed as decimals into integer cents; sums switch to unbounded integers whenever 64-bit arithmetic could overflow | [Price parsing](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1857-L1862) · [exact sums](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L2402-L2419) |
 | **Streaming ETL** | One chunked pass over 59,181,090 daily records without loading them at once; value is accumulated on independent daily and weekly paths that must agree to the cent | [Streaming pass](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/build_database.py#L236-L380) · [two value paths](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/build_database.py#L437-L438) |
 | **Optimization** | The executive fact is pre-aggregated (135,870 rows, 436× fewer than the raw records); the weekly fact is a clustered `WITHOUT ROWID` table; every dashboard query took under 0.1 s on a development laptop, before caching | [Clustered table](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L151) · [daily fact](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L153-L171) |
 | **Reconciliation and publish gate** | 73 checks against control totals measured on the raw files (by category, department, state, store and year, plus SHA-256 of the inputs); the database is built in a temporary file and atomically published only if every check passes | [Controls](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L46-L111) · [segment checks](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L369-L378) · [publish gate](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/build_database.py#L514-L562) |
 | **Source-of-truth validation** | The two overlapping Kaggle sales files are compared row by row through fingerprints before one is chosen, so sales are never double-counted | [Fingerprints](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1233) · [overlap check](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1560) |
-| **KPI rules in code** | Year coverage is computed in SQL; growth is returned only when both years are complete; access is read-only (`mode=ro`, `query_only`, bound parameters) | [Coverage view](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L25-L32) · [growth rule](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L66-L83) · [read-only connection](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L25-L29) |
+| **Growth rule and read-only access** | Growth is returned only when both years are complete; the app opens the database read-only (`mode=ro`, `query_only`, bound parameters) | [Growth rule](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L66-L83) · [read-only connection](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L25-L29) |
 | **AI safeguards** | A JSON schema limits the model to 8 intents; Python validates every parameter; explanations containing a number not in the results are discarded | [Schema](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L299-L308) · [validation](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L177-L190) · [grounding check](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L347-L355) |
 
 **Reproducibility:** rebuilding from a fresh clone, a clean environment and the official Kaggle files
@@ -232,8 +248,8 @@ src/
   validate_data.py   raw-file validation
   build_database.py  streaming SQLite build
   check_database.py  73 integrity and reconciliation checks
-  db_schema.sql      tables
-  db_reporting.sql   reporting views
+  db_schema.sql      SQL schema: dimensional tables, keys and CHECK constraints
+  db_reporting.sql   SQL business reporting views and KPI glossary
 data/raw/            Walmart M5 CSVs (you download them; never committed)
 data/processed/      retailiq.db (built locally; never committed)
 docs/                architecture diagram and screenshots
@@ -262,7 +278,7 @@ This repository is published for portfolio purposes. No open-source license is g
 
 ## Built with
 
-Python · Pandas · NumPy · SQLite · Streamlit · Plotly · Anthropic Claude API (optional).
+Python · SQL · SQLite · Pandas · NumPy · Streamlit · Plotly · Anthropic API (optional, for the AI copilot).
 
 Developed with the help of AI-assisted coding tools, with project direction, requirements,
 review and verification by the author. All figures shown were produced by the code and checked
