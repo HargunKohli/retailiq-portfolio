@@ -264,6 +264,6 @@ This repository is published for portfolio purposes. No open-source license is g
 
 Python · Pandas · NumPy · SQLite · Streamlit · Plotly · Anthropic Claude API (optional).
 
-Developed with AI-assisted coding tools (Claude Code), with project direction, requirements,
+Developed with the help of AI-assisted coding tools, with project direction, requirements,
 review and verification by the author. All figures shown were produced by the code and checked
 against the database.
