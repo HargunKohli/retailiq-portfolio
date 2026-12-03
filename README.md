@@ -34,6 +34,56 @@ Wisconsin · 29 Jan 2011 – 22 May 2016 · **66,927,173 units** · **$191,577,5
 > price, without checkout discounts, returns or taxes. **2011 and 2016 are partial calendar years**
 > (337 of 365 and 143 of 366 days); they are labelled and never used for growth comparisons.
 
+## Dashboard
+
+One Streamlit page: every figure is a read-only SQL query on the validated database, rendered with Plotly.
+
+- **KPI cards** for the selected year and state, with growth badges only for comparable years ·
+  [layout](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/streamlit_app.py#L92-L119) · [KPI SQL and growth rule](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L66-L97)
+- **Weekly trend** with the selected year highlighted ·
+  [chart](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/charts.py#L51-L71) · [SQL](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L100-L117)
+- **Category contribution** (FOODS, HOUSEHOLD, HOBBIES) ·
+  [chart](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/charts.py#L74-L88) · [SQL](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L120-L133)
+- **Store ranking** coloured by state ·
+  [chart](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/charts.py#L91-L110) · [SQL](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L136-L149)
+- **Filters and partial-year handling:** reporting year 2011–2016 and state (all, CA, TX, WI) update every KPI
+  and chart; partial years are flagged · [filters](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/streamlit_app.py#L58-L70) ·
+  [partial-year note](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/streamlit_app.py#L73-L81) · [coverage view](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L25-L32)
+- **Runs without an API key;** the key only enables typed natural-language questions.
+
+![Weekly trend, category contribution and store ranking](docs/screenshots/dashboard-charts.png)
+
+![2016 partial-year handling](docs/screenshots/partial-year.png)
+
+## The AI copilot: constrained by design
+
+The copilot is **LLM routing over approved SQL templates**, not free-form text-to-SQL.
+
+1. **Route.** A low-cost Claude Haiku model reads a typed question and returns, through a strict
+   JSON schema, one of 8 approved intents plus an optional year and state. It never sees or
+   writes SQL.
+2. **Validate.** Python checks the intent and parameters (years 2011–2016, states, and rules such
+   as "growth needs two complete years"). Anything else is rejected with the list of supported
+   questions.
+3. **Query.** The intent's fixed, parameter-bound `SELECT` runs on a read-only SQLite connection.
+4. **Format.** Python formats every figure; the answer shows the reporting period, metric
+   definition, SQL and result rows.
+5. **Explain.** The model may add 2–3 sentences, which are shown only if every number in them
+   appears in the query results and they never call the value "revenue". Otherwise the app shows
+   the key facts instead.
+
+Supported questions: totals for a year · year-over-year growth · store ranking · category share ·
+state comparison · department ranking · best and worst week · best year.
+
+Code: [intent catalogue and approved SQL](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L65-L135) ·
+[parameter validation](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L177-L190) · [answer panel](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/streamlit_app.py#L142-L188)
+
+![Copilot answer with SQL and result table](docs/screenshots/copilot-answer.png)
+
+**Status:** natural-language routing is implemented and covered by automated tests with a
+**mocked** model, but it **has not yet been validated against a live Claude model**. The 8
+one-click questions and the deterministic summaries work without any API key.
+
 ## Business decision insights
 
 Descriptive findings from the validated database (complete calendar years for every comparison). They
@@ -100,44 +150,6 @@ from the included reporting views (`v_daily_sales`, `v_weekly_dept_price_changes
 | Estimated sales value per unit | Estimated sales value ÷ units | Calendar year × state | A ratio, unaffected by coverage length | Shown as a level; reflects listed prices and product mix |
 
 The weekly trend uses complete 7-day weeks only (277 weeks); the final 2-day week is excluded.
-
-## Dashboard
-
-- **KPI cards** for the selected year and state, with growth badges only for comparable years.
-- **Weekly trend** with the selected year highlighted.
-- **Category contribution** (FOODS, HOUSEHOLD, HOBBIES) and **store ranking** coloured by state.
-- **Filters:** reporting year 2011–2016 and state (all, CA, TX, WI) update every KPI and chart.
-- **Runs without an API key;** the key only enables typed natural-language questions.
-
-![Weekly trend, category contribution and store ranking](docs/screenshots/dashboard-charts.png)
-
-![2016 partial-year handling](docs/screenshots/partial-year.png)
-
-## The AI copilot: constrained by design
-
-The copilot is **LLM routing over approved SQL templates**, not free-form text-to-SQL.
-
-1. **Route.** A low-cost Claude Haiku model reads a typed question and returns, through a strict
-   JSON schema, one of 8 approved intents plus an optional year and state. It never sees or
-   writes SQL.
-2. **Validate.** Python checks the intent and parameters (years 2011–2016, states, and rules such
-   as "growth needs two complete years"). Anything else is rejected with the list of supported
-   questions.
-3. **Query.** The intent's fixed, parameter-bound `SELECT` runs on a read-only SQLite connection.
-4. **Format.** Python formats every figure; the answer shows the reporting period, metric
-   definition, SQL and result rows.
-5. **Explain.** The model may add 2–3 sentences, which are shown only if every number in them
-   appears in the query results and they never call the value "revenue". Otherwise the app shows
-   the key facts instead.
-
-Supported questions: totals for a year · year-over-year growth · store ranking · category share ·
-state comparison · department ranking · best and worst week · best year.
-
-![Copilot answer with SQL and result table](docs/screenshots/copilot-answer.png)
-
-**Status:** natural-language routing is implemented and covered by automated tests with a
-**mocked** model, but it **has not yet been validated against a live Claude model**. The 8
-one-click questions and the deterministic summaries work without any API key.
 
 ## Architecture
 
