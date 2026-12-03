@@ -1,9 +1,10 @@
-# RetailIQ · Retail Sales Intelligence with a Constrained AI Copilot
+# RetailIQ · Retail Decision Support with Validated KPIs and a Constrained AI Copilot
 
-**An executive analytics app built on five years of Walmart sales history (the M5 competition dataset).**
-It turns 59 million daily item-store records into a validated SQLite reporting layer, a one-page
-Streamlit dashboard and an AI copilot that answers business questions **only through approved,
-read-only SQL**, so every number comes from the database, never from the language model.
+**RetailIQ helps retail leaders answer three questions: *How are we performing? What is driving it?
+Where should we look next?*** It turns five years of Walmart sales history (the M5 dataset, 59 million
+daily item-store records) into clearly defined KPIs, a reconciled SQLite data model, a one-page
+executive dashboard and an AI copilot that can answer **only through approved, read-only SQL**, so
+every number comes from the database, never from the language model.
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-reporting%20layer-003B57?logo=sqlite&logoColor=white)
@@ -13,57 +14,101 @@ read-only SQL**, so every number comes from the database, never from the languag
 
 ![RetailIQ executive overview](docs/screenshots/dashboard-overview.png)
 
----
+## At a glance
 
-## Why RetailIQ
+- **Decision support, not just charts.** Four executive KPIs with explicit rules: growth is shown only
+  when both years are complete, and partial years are labelled instead of silently compared.
+- **A data model built for trust.** The official files are validated, streamed into a dimensional
+  SQLite model with exact integer-cent money, and reconciled to the cent against control totals before
+  the dashboard can use them.
+- **Insight, not only reporting.** The analysis separates volume growth from value-per-unit growth,
+  category mix from within-category change, and store-level divergence from state averages.
+- **AI with guardrails.** A language model only chooses which of 8 approved analyses to run; Python
+  validates it, SQLite computes it and the answer shows its SQL.
 
-Retail leaders need answers they can trust: *How did we do this year? Which categories and stores
-drive results? Did we grow?* Raw transaction-level data is too large to answer that directly, and
-generic "chat with your data" tools can invent numbers or compare incomparable periods.
+**Scale:** 59,181,090 daily item-store records · 3,049 products · 10 stores in California, Texas and
+Wisconsin · 29 Jan 2011 – 22 May 2016 · **66,927,173 units** · **$191,577,546.04 estimated sales value**.
 
-RetailIQ addresses both problems:
+> **Estimated product sales value is not revenue.** It is units sold × the item's weekly listed shelf
+> price, without checkout discounts, returns or taxes. **2011 and 2016 are partial calendar years**
+> (337 of 365 and 143 of 366 days); they are labelled and never used for growth comparisons.
 
-- **One trustworthy reporting layer.** The official Walmart M5 files are validated, streamed into
-  SQLite with exact integer-cent arithmetic and checked against control totals before use.
-- **A focused executive view.** Four KPIs, three charts and two filters answer the core
-  performance questions, with partial years clearly flagged instead of silently compared.
-- **AI that stays honest.** The copilot maps a question to one of eight approved analyses; Python
-  validates it, SQLite computes it, Python formats it, and any AI explanation must use only the
-  returned figures.
+## Business decision insights
 
-## Features
+Descriptive findings from the validated database (complete calendar years for every comparison). They
+show *what* happened and which questions management should ask; they do not establish *why*.
 
-| | |
-|---|---|
-| **Executive dashboard** | Estimated product sales value, units sold, average daily units, value per unit · year-over-year growth only when both years are complete |
-| **Weekly trend** | 277 complete weeks (Jan 2011 – May 2016) with the selected year highlighted; the final 2-day week is excluded |
-| **Category contribution** | FOODS, HOUSEHOLD and HOBBIES share of estimated sales value |
-| **Store performance** | 10 stores ranked and coloured by state (California, Texas, Wisconsin) |
-| **Filters** | Reporting year 2011–2016 and state (all, CA, TX, WI) update every KPI and chart |
-| **AI business copilot** | 8 supported question types · shows reporting period, metric definition, SQL and result table · rejects unsupported questions |
-| **Works without an API key** | The dashboard and all 8 copilot questions run offline; the key only enables typed natural-language questions |
+**1. Value grew twice as fast as volume (2012–2015).** Estimated sales value rose **+29.9%** while units
+rose **+14.4%**, because value per unit rose **+13.5%** ($2.71 → $3.07). The two effects were almost
+equal in size (1.144 × 1.135 = 1.299). In 2014 units *fell* 0.4% while value grew 5.4%.
+*Implication:* units alone understate performance; value per unit belongs next to volume in reviews.
+
+**2. Most of the per-unit increase happened within categories, not from category mix.** Of the $0.37
+rise in value per unit, **$0.10 (26%)** came from the unit mix shifting from FOODS toward HOUSEHOLD and
+HOBBIES, which have higher value per unit, and **$0.27 (74%)** from changes within each category.
+The within-category part combines item mix inside a category and listed-price changes; this data
+cannot separate the two, and neither part is a causal effect.
+*Implication:* understanding growth requires item-level analysis within categories, not only a
+category view.
+
+<details>
+<summary>Shift-share method</summary>
+
+Value per unit is a units-weighted average across categories: **V = Σ w<sub>c</sub> · v<sub>c</sub>**,
+where w<sub>c</sub> is category c's share of units and v<sub>c</sub> its estimated sales value per unit.
+The 2012→2015 change splits exactly into:
+
+- **Category mix** = Σ (w<sub>c,2015</sub> − w<sub>c,2012</sub>) · v<sub>c,2012</sub> = **$0.0954**
+- **Within-category** = Σ w<sub>c,2015</sub> · (v<sub>c,2015</sub> − v<sub>c,2012</sub>) = **$0.2712**
+- **Total** = V<sub>2015</sub> − V<sub>2012</sub> = $3.0735 − $2.7068 = **$0.3667**; the components
+  reconcile with zero residual.
+
+Category values: FOODS units share 71.8% → 65.3%, value per unit $2.29 → $2.60; HOUSEHOLD 20.2% →
+24.6%, $3.83 → $3.86; HOBBIES 8.0% → 10.1%, $3.61 → $4.24.
+</details>
+
+**3. Store performance diverged, even within one state.** From 2012 to 2015, estimated sales value grew
+**+87.9%** at WI_1 and **+62.7%** at WI_2, but fell **−9.1%** at WI_3, the only store to decline. In 2015
+the largest store, CA_3, produced 16.6% of all estimated sales value and 2.54× the smallest, CA_4.
+*Implication:* state averages hide store-level differences; store reviews should start from the
+store, not the state.
+
+**4. Weekends carry markedly higher demand.** Across the full period, units per store-day were **31.1%
+higher** on Saturdays and Sundays than on weekdays (Saturday highest at 4,171, Wednesday lowest at
+3,013).
+*Implication:* a question for staffing and replenishment planning.
+
+**Supporting observations (descriptive only):**
+- **SNAP days:** units per store-day were 12.7% higher on each store's own-state SNAP benefit days.
+  SNAP days fall on fixed days of the month, so calendar timing and other factors are mixed in; this
+  is not a measured effect of SNAP.
+- **Price changes:** 98.8% of 6,658,181 week-to-week listed-price comparisons (same item, same store)
+  were unchanged (44,647 increases, 33,255 decreases). With so few changes, any price-volume
+  conclusion needs care.
+
+Insights 1–3 can be explored in the dashboard and copilot; 4 and the supporting observations come
+from the included reporting views (`v_daily_sales`, `v_weekly_dept_price_changes`).
+
+## KPI definitions
+
+| KPI | Formula | Reporting grain | Partial years | Comparison rule |
+|---|---|---|---|---|
+| Estimated product sales value | Σ units × weekly listed price, in integer cents | Calendar year × all states or one state | Shown, labelled with days observed | Year-over-year only when both years are complete (2013–2015) |
+| Units sold | Σ daily units | Calendar year × state | Shown, labelled | Same rule as above |
+| Average daily units | Units ÷ days observed | Calendar year × state | Divides by observed days (337 in 2011, 143 in 2016), so levels stay comparable | Shown as a level |
+| Estimated sales value per unit | Estimated sales value ÷ units | Calendar year × state | A ratio, unaffected by coverage length | Shown as a level; reflects listed prices and product mix |
+
+The weekly trend uses complete 7-day weeks only (277 weeks); the final 2-day week is excluded.
+
+## Dashboard
+
+- **KPI cards** for the selected year and state, with growth badges only for comparable years.
+- **Weekly trend** with the selected year highlighted.
+- **Category contribution** (FOODS, HOUSEHOLD, HOBBIES) and **store ranking** coloured by state.
+- **Filters:** reporting year 2011–2016 and state (all, CA, TX, WI) update every KPI and chart.
+- **Runs without an API key;** the key only enables typed natural-language questions.
 
 ![Weekly trend, category contribution and store ranking](docs/screenshots/dashboard-charts.png)
-
-## Key results (from the validated database)
-
-| Measure | Value |
-|---|---|
-| Daily item-store records validated | **59,181,090** (30,490 item-store series × 1,941 days) |
-| Coverage | 29 Jan 2011 – 22 May 2016 · 3,049 products · 10 stores · 3 states · 7 departments · 3 categories |
-| Units sold | **66,927,173** |
-| Estimated product sales value | **$191,577,546.04** |
-| 2015 (latest complete year) | $42,416,456.61 · 13,800,811 units · 37,810 units per day · $3.07 per unit |
-| 2015 vs 2014 | estimated sales value **+12.0%**, units **+5.4%** |
-| 2014 vs 2013 | estimated sales value **+5.4%** while units **−0.4%**, which is why value and volume are reported separately |
-| 2015 category mix | FOODS 55.2% · HOUSEHOLD 30.9% · HOBBIES 13.9% |
-| 2015 store range | CA_3 highest at $7,054,105.72 · CA_4 lowest at $2,782,280.73 |
-
-> **Estimated product sales value is not revenue.** It is units sold × the item's weekly listed
-> shelf price. It excludes checkout discounts, returns, taxes and other adjustments.
->
-> **2011 and 2016 are partial calendar years** (337 of 365 and 143 of 366 days). The app labels
-> them, never computes growth from them and reports average daily units per *observed* day.
 
 ![2016 partial-year handling](docs/screenshots/partial-year.png)
 
@@ -97,27 +142,23 @@ one-click questions and the deterministic summaries work without any API key.
 
 ![RetailIQ architecture](docs/architecture.svg)
 
-## Data engineering and SQL methodology
+## Technical deep dive
 
-- **Validation before use** (`src/validate_data.py`): file shapes, calendar continuity, product
-  hierarchy, non-negative whole-number units, price keys and links, sales-calendar-price join
-  coverage, and the control totals the database must reproduce.
-- **Streaming build** (`src/build_database.py`): reads the 59 million daily records in chunks,
-  uses only the primary sales file (`sales_train_evaluation.csv`) to avoid double counting,
-  stores money as **exact integer cents** and never imputes a price. Days with no listed price
-  must have zero units or the build stops.
-- **Checks before publishing** (`src/check_database.py`): 73 checks (SQLite integrity, foreign
-  keys, duplicate grains, agreement between daily and weekly facts, and control totals by
-  category, department, state and store). The database is written to a temporary file and only
-  replaces the output if every check passes.
-- **Reporting layer** (`src/db_schema.sql`, `src/db_reporting.sql`): 11 STRICT tables (two fact
-  grains, dimensions, price summaries, build metadata) and 9 business-friendly views used by the
-  app.
-- **Read-only app access** (`app/data.py`): SQLite `mode=ro` plus `PRAGMA query_only`, bound
-  parameters, sums in integer cents, results cached by Streamlit.
+| Capability | What it shows | Code |
+|---|---|---|
+| **Dimensional model** | Two fact grains: a sparse weekly item-store fact (6,719,161 rows) for price and product analysis and a dense daily store × department fact (135,870 rows) for executive reporting, plus dimensions with `STRICT` types, foreign keys and `CHECK` business rules | [Fact tables](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L137-L171) · [dimensions](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L42-L108) |
+| **Exact financial calculations** | Prices parsed as decimals into integer cents; the database itself enforces value = units × price with an overflow guard; Python sums switch to unbounded integers whenever 64-bit arithmetic could overflow | [SQL constraint](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L143-L150) · [price parsing](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1857-L1862) · [exact sums](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L2402-L2419) |
+| **Streaming ETL** | One chunked pass over 59,181,090 daily records without loading them at once; value is accumulated on independent daily and weekly paths that must agree to the cent | [Streaming pass](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/build_database.py#L236-L380) · [two value paths](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/build_database.py#L437-L438) |
+| **Optimization** | The executive fact is pre-aggregated (135,870 rows, 436× fewer than the raw records); the weekly fact is a clustered `WITHOUT ROWID` table; every dashboard query took under 0.1 s on a development laptop, before caching | [Clustered table](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L151) · [daily fact](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_schema.sql#L153-L171) |
+| **Reconciliation and publish gate** | 73 checks against control totals measured on the raw files (by category, department, state, store and year, plus SHA-256 of the inputs); the database is built in a temporary file and atomically published only if every check passes | [Controls](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L46-L111) · [segment checks](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/check_database.py#L369-L378) · [publish gate](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/build_database.py#L514-L562) |
+| **Source-of-truth validation** | The two overlapping Kaggle sales files are compared row by row through fingerprints before one is chosen, so sales are never double-counted | [Fingerprints](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1233) · [overlap check](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/validate_data.py#L1560) |
+| **KPI rules in code** | Year coverage is computed in SQL; growth is returned only when both years are complete; access is read-only (`mode=ro`, `query_only`, bound parameters) | [Coverage view](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/src/db_reporting.sql#L25-L32) · [growth rule](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L66-L83) · [read-only connection](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/data.py#L25-L29) |
+| **AI safeguards** | A JSON schema limits the model to 8 intents; Python validates every parameter; explanations containing a number not in the results are discarded | [Schema](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L299-L308) · [validation](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L177-L190) · [grounding check](https://github.com/HargunKohli/retailiq-portfolio/blob/2d6067187833058748fc13a94070423743ea822d/app/copilot.py#L347-L355) |
 
-The development repository (private) also contains 141 automated tests that reconcile every KPI,
-chart and copilot answer against the database, plus the validation notebooks and design notes.
+**Reproducibility:** rebuilding from a fresh clone, a clean environment and the official Kaggle files
+took 59 s (about 0.5 GB of memory) and reproduced all 20 tables and views of the reference database
+exactly. The development repository (private) also runs 141 automated tests that reconcile every
+KPI, chart and copilot answer against the database.
 
 ## Run it locally
 
