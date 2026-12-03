@@ -190,6 +190,10 @@ KPI, chart and copilot answer against the database.
 
 ## Run it locally
 
+RetailIQ is not publicly hosted. This repository contains the application code and the
+screenshots above, not a live dashboard; to use the app, run it on your own computer with the
+steps below.
+
 **Requirements:** Python 3.13, about 1 GB of free disk space and a Kaggle account. On a recent
 laptop the database build takes about a minute and about 0.5 GB of memory; the optional full
 validation report takes under a minute and about 2.5 GB.
@@ -235,8 +239,9 @@ This writes `data/processed/retailiq.db` (about 150 MB) and ends with
 .venv/bin/streamlit run app/streamlit_app.py
 ```
 
-Open <http://localhost:8501>. The dashboard and the 8 one-click copilot questions work without
-any API key.
+Streamlit then serves the dashboard at `http://localhost:8501`. This address works only on your
+own computer while the command above is running; it is not a public link. The dashboard and the
+8 one-click copilot questions work without any API key.
 
 ### 5. Optional: enable typed AI questions
 
