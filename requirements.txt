@@ -1,0 +1,7 @@
+# RetailIQ — Python 3.13. SQLite is built into Python (no package needed).
+pandas==3.1.1          # data loading, validation and the database build
+numpy==2.5.5           # exact integer arithmetic in the database build
+streamlit==1.67.0      # one-page dashboard and AI copilot
+plotly==7.1.0          # interactive charts
+anthropic==2.10.0      # optional: Claude API client for natural-language routing
+python-dotenv==1.2.4   # optional: loads ANTHROPIC_API_KEY from .env

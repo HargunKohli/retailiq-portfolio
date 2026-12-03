@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" width="1040" height="600" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">RetailIQ architecture</title>
+  <desc id="desc">The official Walmart M5 files are validated and streamed into a SQLite database checked against control totals. A one-page Streamlit app reads the database read-only for the dashboard and for a constrained AI copilot that routes questions to approved SQL templates.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .pipe { fill: #eff6ff; stroke: #93c5fd; }
+      .db { fill: #ecfdf5; stroke: #6ee7b7; }
+      .app { fill: #fff7ed; stroke: #fdba74; }
+      .ai { fill: #f5f3ff; stroke: #c4b5fd; }
+      .ext { fill: #f8fafc; stroke: #94a3b8; stroke-dasharray: 5 4; }
+      .t { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .s { font-size: 12px; fill: #334155; }
+      .lane { font-size: 12px; font-weight: 700; fill: #64748b; letter-spacing: .08em; }
+      .flow { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1040" height="600" fill="#ffffff"/>
+
+  <!-- Lane 1: data pipeline -->
+  <text class="lane" x="24" y="32">1 · DATA PIPELINE (RUN ONCE, LOCALLY)</text>
+  <rect class="box ext" x="24" y="48" width="176" height="110" rx="10"/>
+  <text class="t" x="40" y="76">Walmart M5 files</text>
+  <text class="s" x="40" y="98">Kaggle competition data</text>
+  <text class="s" x="40" y="116">downloaded by each user</text>
+  <text class="s" x="40" y="134">never in this repository</text>
+
+  <rect class="box pipe" x="232" y="48" width="176" height="110" rx="10"/>
+  <text class="t" x="248" y="76">validate_data.py</text>
+  <text class="s" x="248" y="98">file shapes, calendar,</text>
+  <text class="s" x="248" y="116">sales, prices and join</text>
+  <text class="s" x="248" y="134">checks · SHA-256 match</text>
+
+  <rect class="box pipe" x="440" y="48" width="176" height="110" rx="10"/>
+  <text class="t" x="456" y="76">build_database.py</text>
+  <text class="s" x="456" y="98">streams 59.2M daily rows</text>
+  <text class="s" x="456" y="116">exact integer cents</text>
+  <text class="s" x="456" y="134">no invented prices</text>
+
+  <rect class="box pipe" x="648" y="48" width="176" height="110" rx="10"/>
+  <text class="t" x="664" y="76">check_database.py</text>
+  <text class="s" x="664" y="98">73 checks: integrity and</text>
+  <text class="s" x="664" y="116">control totals before the</text>
+  <text class="s" x="664" y="134">database is published</text>
+
+  <rect class="box db" x="856" y="48" width="160" height="110" rx="10"/>
+  <text class="t" x="872" y="76">retailiq.db</text>
+  <text class="s" x="872" y="98">SQLite · 11 tables</text>
+  <text class="s" x="872" y="116">9 reporting views</text>
+  <text class="s" x="872" y="134">local only</text>
+
+  <path class="flow" d="M200,103 H230"/>
+  <path class="flow" d="M408,103 H438"/>
+  <path class="flow" d="M616,103 H646"/>
+  <path class="flow" d="M824,103 H854"/>
+
+  <!-- Lane 2: application -->
+  <text class="lane" x="24" y="212">2 · STREAMLIT APP (ONE PAGE, READ-ONLY)</text>
+  <rect class="box db" x="856" y="228" width="160" height="96" rx="10"/>
+  <text class="t" x="872" y="256">app/data.py</text>
+  <text class="s" x="872" y="278">read-only connection</text>
+  <text class="s" x="872" y="296">bound parameters</text>
+  <path class="flow" d="M936,158 V226"/>
+
+  <rect class="box app" x="440" y="228" width="384" height="96" rx="10"/>
+  <text class="t" x="456" y="256">Executive dashboard (Streamlit + Plotly)</text>
+  <text class="s" x="456" y="278">4 KPI cards · weekly trend · category contribution ·</text>
+  <text class="s" x="456" y="296">store ranking · year and state filters · partial-year flags</text>
+  <path class="flow" d="M856,276 H826"/>
+
+  <!-- Lane 3: copilot -->
+  <text class="lane" x="24" y="372">3 · CONSTRAINED AI COPILOT (SAME PAGE)</text>
+  <rect class="box ext" x="24" y="388" width="150" height="120" rx="10"/>
+  <text class="t" x="40" y="416">Question</text>
+  <text class="s" x="40" y="438">typed, or one of</text>
+  <text class="s" x="40" y="456">8 one-click questions</text>
+  <text class="s" x="40" y="474">(no API key needed)</text>
+
+  <rect class="box ai" x="200" y="388" width="186" height="120" rx="10"/>
+  <text class="t" x="216" y="416">Claude Haiku router</text>
+  <text class="s" x="216" y="438">typed questions only ·</text>
+  <text class="s" x="216" y="456">JSON schema: 1 of 8 intents</text>
+  <text class="s" x="216" y="474">+ year + state</text>
+  <text class="s" x="216" y="492">never writes SQL</text>
+
+  <rect class="box pipe" x="412" y="388" width="186" height="120" rx="10"/>
+  <text class="t" x="428" y="416">Validate + query</text>
+  <text class="s" x="428" y="438">years 2011–2016, states,</text>
+  <text class="s" x="428" y="456">complete-year rules ·</text>
+  <text class="s" x="428" y="474">approved read-only SELECT</text>
+
+  <rect class="box pipe" x="624" y="388" width="186" height="120" rx="10"/>
+  <text class="t" x="640" y="416">Python formatting</text>
+  <text class="s" x="640" y="438">every number computed</text>
+  <text class="s" x="640" y="456">by SQLite, formatted</text>
+  <text class="s" x="640" y="474">by Python, not the LLM</text>
+
+  <rect class="box ai" x="836" y="388" width="180" height="120" rx="10"/>
+  <text class="t" x="852" y="416">Grounded answer</text>
+  <text class="s" x="852" y="438">explanation kept only if</text>
+  <text class="s" x="852" y="456">all its numbers are in the</text>
+  <text class="s" x="852" y="474">results · SQL shown</text>
+
+  <path class="flow" d="M174,448 H198"/>
+  <path class="flow" d="M386,448 H410"/>
+  <path class="flow" d="M598,448 H622"/>
+  <path class="flow" d="M810,448 H834"/>
+  <path class="flow" d="M936,324 V350 H505 V386"/>
+  <text class="s" x="600" y="344">approved SQL templates run through the read-only data layer</text>
+
+  <text class="s" x="24" y="560" fill="#64748b">Estimated sales value = units × weekly listed price. It is an estimate, not revenue. Calendar 2011 and 2016 are partial years.</text>
+  <text class="s" x="24" y="580" fill="#64748b">Unsupported questions are rejected with the list of supported ones. Without a key the copilot answers its 8 questions with a deterministic summary.</text>
+</svg>

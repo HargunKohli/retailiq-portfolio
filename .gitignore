@@ -1,0 +1,23 @@
+# Walmart M5 files and the database built from them: obtained by each user from Kaggle,
+# never committed (the data's terms do not allow redistribution).
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.csv
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python and local tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
